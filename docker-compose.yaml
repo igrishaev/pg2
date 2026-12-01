@@ -84,3 +84,54 @@ services:
       - POSTGRES_DB=test
       - POSTGRES_PASSWORD=test
       - POSTGRES_USER=test
+
+  pg17:
+    build:
+      dockerfile: Dockerfile.17.docker
+    command: >
+      -E
+      -c log_duration=on
+      -c log_min_duration_statement=0
+    hostname: pg17
+    ports:
+      - "10170:5432"
+    volumes:
+      - ./.docker/postgres/initdb.d:/docker-entrypoint-initdb.d
+    environment:
+      - POSTGRES_DB=test
+      - POSTGRES_PASSWORD=test
+      - POSTGRES_USER=test
+
+  pg18:
+    build:
+      dockerfile: Dockerfile.18.docker
+    command: >
+      -E
+      -c log_duration=on
+      -c log_min_duration_statement=0
+    hostname: pg18
+    ports:
+      - "10180:5432"
+    volumes:
+      - ./.docker/postgres/initdb.d:/docker-entrypoint-initdb.d
+    environment:
+      - POSTGRES_DB=test
+      - POSTGRES_PASSWORD=test
+      - POSTGRES_USER=test
+
+  pg19:
+    build:
+      dockerfile: Dockerfile.19.docker
+    command: >
+      -E
+      -c log_duration=on
+      -c log_min_duration_statement=0
+    hostname: pg19
+    ports:
+      - "10190:5432"
+    volumes:
+      - ./.docker/postgres/initdb.d:/docker-entrypoint-initdb.d
+    environment:
+      - POSTGRES_DB=test
+      - POSTGRES_PASSWORD=test
+      - POSTGRES_USER=test

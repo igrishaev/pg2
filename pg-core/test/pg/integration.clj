@@ -8,10 +8,13 @@
 (def P14 10140)
 (def P15 10150)
 (def P16 10160)
+(def P17 10170)
+(def P18 10180)
+(def P19 10190)
 
 
 (def PORTS
-  [P12 P13 P14 P15 P16])
+  [P12 P13 P14 P15 P16 P17 P18 P19])
 
 
 (def HOST "127.0.0.1")
@@ -85,3 +88,18 @@
 
 (defn is16? []
   (= *PORT* P16))
+
+(defn is17? []
+  (= *PORT* P17))
+
+(defn is18? []
+  (= *PORT* P18))
+
+(defn is19? []
+  (= *PORT* P19))
+
+
+(defn version
+  "Major Postgres version of the server under *PORT*."
+  []
+  (get {P12 12 P13 13 P14 14 P15 15 P16 16 P17 17 P18 18 P19 19} *PORT*))
