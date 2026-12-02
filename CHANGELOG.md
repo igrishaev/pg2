@@ -21,7 +21,7 @@
   during the TLS handshake and authentication. In connection URIs, the JDBC
   `connectTimeout` now maps to it (converted from seconds), and JDBC
   `socketTimeout` maps to `:so-timeout` (converted from seconds) @jgdavey
-- ?
+- test against Postgres 12 through 19 @jgdavey
 
 ## 0.1.52
 
