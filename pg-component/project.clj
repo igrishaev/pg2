@@ -1,4 +1,4 @@
-(defproject com.github.igrishaev/pg2-component "0.1.53"
+(defproject com.github.igrishaev/pg2-component "0.1.54-SNAPSHOT"
 
   :description
   "Component wrapper for PG2"

@@ -1,4 +1,4 @@
-(defproject com.github.igrishaev/pg2-honey "0.1.53"
+(defproject com.github.igrishaev/pg2-honey "0.1.54-SNAPSHOT"
 
   :description
   "HoneySQL wrapper for PG2"

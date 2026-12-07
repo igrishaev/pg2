@@ -1,4 +1,4 @@
-(defproject _ "0.1.53"
+(defproject _ "0.1.54-SNAPSHOT"
 
   :url
   "https://github.com/igrishaev/pg2"
