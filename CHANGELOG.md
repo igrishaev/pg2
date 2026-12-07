@@ -22,6 +22,8 @@
   `connectTimeout` now maps to it (converted from seconds), and JDBC
   `socketTimeout` maps to `:so-timeout` (converted from seconds) @jgdavey
 - test against Postgres 12 through 19 @jgdavey
+- Unix domain sockets honor `:so-timeout` and `:connect-timeout`; reads wait
+  on a selector instead of blocking forever @jgdavey
 
 ## 0.1.52
 
