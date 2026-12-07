@@ -5288,6 +5288,11 @@ copy (select s.x as X from generate_series(1, 3) as s(x)) TO STDOUT WITH (FORMAT
       (is (= [{:tuple [1 nil "hello"]}]
              res1)))))
 
+;; select (null,1,true,null,   'sdfsdf',3,$$sd 'd" fs f$$,2,$$$$);
+;; ┌─[ RECORD 1 ]───────────────────────────────┐
+;; │ row │ (,1,t,,sdfsdf,3,"sd 'd"" fs f",2,"") │
+;; └─────┴──────────────────────────────────────┘
+
 
 ;;
 ;; Future tests
