@@ -31,11 +31,15 @@ public class Record extends AProcessor {
         for (int i = 0; i < count; i++) {
             oid = bb.getInt();
             len = bb.getInt();
-            bbEl = BBTool.slice(bb, len);
-            processor = codecParams.getProcessor(oid);
-            value = processor.decodeBin(bbEl, codecParams);
-            BBTool.skip(bb, len);
-            result.add(value);
+            if (len == -1) {
+                result.add(null);
+            } else {
+                bbEl = BBTool.slice(bb, len);
+                processor = codecParams.getProcessor(oid);
+                value = processor.decodeBin(bbEl, codecParams);
+                BBTool.skip(bb, len);
+                result.add(value);
+            }
         }
         return result;
     }

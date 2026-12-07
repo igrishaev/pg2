@@ -5246,6 +5246,7 @@ copy (select s.x as X from generate_series(1, 3) as s(x)) TO STDOUT WITH (FORMAT
                        "select * from test where email = $1 order by id"
                        {:params ["fobar@lol.KEK"]})))))
 
+
 (deftest test-client-server-disconnected
   (pg/with-connection [conn1 *CONFIG-TXT*]
     (pg/with-connection [conn2 *CONFIG-TXT*]
@@ -5272,7 +5273,20 @@ copy (select s.x as X from generate_series(1, 3) as s(x)) TO STDOUT WITH (FORMAT
       (is (true? (pg/closed? conn1))))))
 
 
+(deftest test-client-record-type
 
+  #_
+  (pg/with-connection [conn *CONFIG-TXT*]
+    (let [res1
+          (pg/execute conn "select (1, 'hello', true, null) as tuple")]
+      (is (= [{:tuple "(1,hello,t,)"}]
+             res1))))
+
+  (pg/with-connection [conn *CONFIG-BIN*]
+    (let [res1 ;; TODO 705 unknown, text support
+          (pg/execute conn "select (1, null, 'hello'::text) as tuple")]
+      (is (= [{:tuple [1 nil "hello"]}]
+             res1)))))
 
 
 ;;
@@ -5293,23 +5307,6 @@ copy (select s.x as X from generate_series(1, 3) as s(x)) TO STDOUT WITH (FORMAT
           (pg/execute conn "SELECT 'SRID=4326;POINT(10.0 20.0 30.0 40.0)'::geometry;")]
       (is (= 1
              res)))))
-
-
-#_
-(deftest test-client-record-type
-
-  (pg/with-connection [conn *CONFIG-TXT*]
-    (let [res1
-          (pg/execute conn "select (1, 'hello', true, null) as tuple")]
-      (is (= [{:tuple "(1,hello,t,)"}]
-             res1))))
-
-  (pg/with-connection [conn *CONFIG-BIN*]
-    (let [res1
-          (pg/execute conn "select (1, 'foobar') as tuple")]
-      (is (= 1
-             res1)))))
-
 
 #_
 (deftest test-client-custom-type-triple

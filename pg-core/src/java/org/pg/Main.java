@@ -29,7 +29,7 @@ public final class Main {
                 .build();
 
         Connection conn = Connection.connect(config);
-        Object res = conn.execute("select (1, 2, 3) as rec", ExecuteParams.builder().binaryDecode(true).binaryEncode(true).build());
+        Object res = conn.execute("select (1, 2, 3) as rec", ExecuteParams.INSTANCE);
         System.out.println(res);
         conn.close();
 

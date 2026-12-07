@@ -12,7 +12,6 @@ public class Processors {
     public static final IProcessor vector = new Vector();
     public static final IProcessor sparsevec = new Sparsevec();
     public static final IProcessor hstore = new Hstore();
-    public static final IProcessor record = new Record();
 
     public static boolean isKnownOid(final int oid) {
         return getProcessor(oid) != null;
@@ -76,7 +75,6 @@ public class Processors {
         oidMap.set(OID.NAME, new Text(OID.NAME));
         oidMap.set(OID.BPCHAR, new Text(OID.BPCHAR));
         oidMap.set(OID.REGPROC, new Text(OID.REGPROC));
-
         oidMap.set(OID.CHAR, new Char());
         // geometry
         oidMap.set(OID.POINT, new Point());
@@ -94,6 +92,7 @@ public class Processors {
         oidMap.set(OID.BOOL, new Bool());
         oidMap.set(OID.BIT, new Bit());
         oidMap.set(OID.VOID, new Void());
+        oidMap.set(OID.RECORD, new Record());
         // date & time
         oidMap.set(OID.TIMESTAMPTZ, new Timestamptz());
         oidMap.set(OID.TIMESTAMP, new Timestamp());
@@ -101,14 +100,6 @@ public class Processors {
         oidMap.set(OID.TIME, new Time());
         oidMap.set(OID.TIMETZ, new Timetz());
         // arrays
-        oidMap.set(OID._INT2, new Array(OID._INT2, OID.INT2));
-        oidMap.set(OID._INT4, new Array(OID._INT4, OID.INT4));
-        oidMap.set(OID._OID, new Array(OID._OID, OID.OID));
-        oidMap.set(OID._INT8, new Array(OID._INT8, OID.INT8));
-        oidMap.set(OID._NUMERIC, new Array(OID._NUMERIC, OID.NUMERIC));
-        oidMap.set(OID._FLOAT4, new Array(OID._FLOAT4, OID.FLOAT4));
-        oidMap.set(OID._FLOAT8, new Array(OID._FLOAT8, OID.FLOAT8));
-
         oidMap.set(OID._INT2, new Array(OID._INT2, OID.INT2));
         oidMap.set(OID._INT4, new Array(OID._INT4, OID.INT4));
         oidMap.set(OID._OID, new Array(OID._OID, OID.OID));
@@ -152,6 +143,5 @@ public class Processors {
         System.out.println(tm.get(21));
         tm.set(21, null);
         System.out.println(tm.get(21));
-
     }
 }
