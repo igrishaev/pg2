@@ -1,4 +1,4 @@
-(defproject com.github.igrishaev/pg2-migration "0.1.54"
+(defproject com.github.igrishaev/pg2-migration "0.1.55-SNAPSHOT"
 
   :description
   "Migration utilities for PG2"
