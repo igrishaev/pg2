@@ -1,17 +1,44 @@
 
+## 0.1.60-SNAPSHOT
+
+- ?
+- ?
+- ?
+
+## 0.1.59-SNAPSHOT
+
+- ?
+- ?
+- ?
+
+## 0.1.58-SNAPSHOT
+
+- ?
+- ?
+- ?
+
+## 0.1.57-SNAPSHOT
+
+- ?
+- ?
+- ?
+
+## 0.1.56-SNAPSHOT
+
+- ?
+- ?
+- ?
+
 ## 0.1.55-SNAPSHOT
 
 - ?
 - ?
 - ?
 
+## 0.1.54
 
-## 0.1.54-SNAPSHOT
-
-- ?
-- ?
-- ?
-
+- Add `await-notifications` (`Connection.awaitNotifications`): block until
+  notifications arrive or a timeout expires, without polling @jgdavey
 
 ## 0.1.53
 
@@ -24,8 +51,6 @@
 - test against Postgres 12 through 19 @jgdavey
 - Unix domain sockets honor `:so-timeout` and `:connect-timeout`; reads wait
   on a selector instead of blocking forever @jgdavey
-- Add `await-notifications` (`Connection.awaitNotifications`): block until
-  notifications arrive or a timeout expires, without polling @jgdavey
 
 ## 0.1.52
 
