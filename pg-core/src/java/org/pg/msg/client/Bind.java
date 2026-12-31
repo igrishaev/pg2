@@ -30,6 +30,23 @@ public record Bind (
         );
     }
 
+    public static ByteBuffer header(String portal, String statement, Format paramsFormat,
+                                    int count, int payloadLen) {
+        final int leadSize = 1 + 4 + portal.length() + 1 + statement.length() + 1 + 2 + 2 + 2;
+        final ByteBuffer bbLead = ByteBuffer.allocate(leadSize);
+        bbLead.put((byte)'B');
+        bbLead.putInt(leadSize - 1 + payloadLen + 4);
+        bbLead.put(portal.getBytes(StandardCharsets.UTF_8));
+        bbLead.put((byte)0);
+        bbLead.put(statement.getBytes(StandardCharsets.UTF_8));
+        bbLead.put((byte)0);
+        bbLead.putShort((short)1);
+        bbLead.putShort(paramsFormat.toCode());
+        bbLead.putShort((short)count);
+
+        return bbLead.flip();
+    }
+
     public byte[][] toByteArrays () {
 
         int arrayCount = 2;
@@ -46,18 +63,7 @@ public record Bind (
             }
         }
 
-        final int leadSize = 1 + 4 + portal.length() + 1 + statement.length() + 1 + 2 + 2 + 2;
-        final ByteBuffer bbLead = ByteBuffer.allocate(leadSize);
-        bbLead.put((byte)'B');
-        bbLead.putInt(leadSize - 1 + payloadLen + 4);
-        bbLead.put(portal.getBytes(StandardCharsets.UTF_8));
-        bbLead.put((byte)0);
-        bbLead.put(statement.getBytes(StandardCharsets.UTF_8));
-        bbLead.put((byte)0);
-        bbLead.putShort((short)1);
-        bbLead.putShort(paramsFormat().toCode());
-        bbLead.putShort((short)values.length);
-
+        final ByteBuffer bbLead = header(portal, statement, paramsFormat, values.length, payloadLen);
         final byte[][] arrays = new byte[arrayCount][];
         arrays[0] = bbLead.array();
         int i = 1;
