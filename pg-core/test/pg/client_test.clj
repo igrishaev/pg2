@@ -935,17 +935,17 @@ from
         capture (atom [])
         executor (Executors/newFixedThreadPool 1)]
     (try
-      (with-open [pool executor]
-        (pg/with-connection [conn (assoc *CONFIG-TXT*
-                                         :fn-notification
-                                         (fn [msg]
-                                           (swap! capture conj msg))
-                                         :executor pool)]
-          (pg/listen conn channel)
-          (pg/notify conn channel "hello")
-          (pg/notify conn channel "world")
-          (is (not (pg/has-notifications? conn)))))
+      (pg/with-connection [conn (assoc *CONFIG-TXT*
+                                       :fn-notification
+                                       (fn [msg]
+                                         (swap! capture conj msg))
+                                       :executor executor)]
+        (pg/listen conn channel)
+        (pg/notify conn channel "hello")
+        (pg/notify conn channel "world")
+        (is (not (pg/has-notifications? conn))))
       (finally
+        (.shutdown executor)
         (is (.awaitTermination executor 5 TimeUnit/SECONDS))))
     (is (= ["hello" "world"] (mapv :message @capture)))))
 
