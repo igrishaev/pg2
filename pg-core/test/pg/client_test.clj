@@ -808,17 +808,25 @@ from
              res)))))
 
 
+(defn- notification-capture [expected]
+  (let [messages (atom [])
+        pending (java.util.concurrent.CountDownLatch. expected)]
+    {:record! (fn [msg]
+                (swap! messages conj msg)
+                (.countDown pending))
+     :await! (fn []
+               (is (.await pending 5 java.util.concurrent.TimeUnit/SECONDS)
+                   (str "Expected " expected " callbacks, received " (count @messages)))
+               @messages)}))
+
+
 (deftest test-client-listen-notify
 
-  (let [capture!
-        (atom [])
-
-        fn-notification
-        (fn [msg]
-          (swap! capture! conj msg))
+  (let [{:keys [record! await!]}
+        (notification-capture 1)
 
         config+
-        (assoc *CONFIG-BIN* :fn-notification fn-notification)]
+        (assoc *CONFIG-BIN* :fn-notification record!)]
 
     (pg/with-connection [conn config+]
 
@@ -844,7 +852,7 @@ from
             (pg/notify conn channel "more")
 
             invocations
-            @capture!]
+            (await!)]
 
         (is (nil? res1))
         (is (nil? res2))
@@ -952,17 +960,15 @@ from
                (mapv :message @capture)))))))
 
 (deftest test-client-listen-notify-desync
-  (let [notifications!
-        (atom [])
+  (let [{:keys [record! await!]}
+        (notification-capture 100)
 
         notices!
         (atom [])
 
         config
         (assoc *CONFIG-TXT*
-               :fn-notification
-               (fn [msg]
-                 (swap! notifications! conj msg))
+               :fn-notification record!
 
                :fn-notice
                (fn [message]
@@ -991,10 +997,12 @@ from
                   (Thread/sleep ^long (rand-int 10))
                   (pg/rollback conn1)))]
 
-          @f1
-          @f2)))
+          (is (not= ::timeout (deref f1 10000 ::timeout)))
+          (is (not= ::timeout (deref f2 10000 ::timeout)))
+          ;; Drain notifications sent after the last rollback.
+          (pg/execute conn1 ""))))
 
-    (is (= 100 (count @notifications!)))))
+    (is (= 100 (count (await!))))))
 
 
 (deftest test-client-notice-store
@@ -1029,17 +1037,17 @@ from
              (mapv :message notices2))))))
 
 
+(defn- elapsed-ms [t0]
+  (quot (- (System/nanoTime) t0) 1000000))
+
+
 (deftest test-client-test-poll-updates
 
-  (let [capture!
-        (atom [])
-
-        fn-notification
-        (fn [msg]
-          (swap! capture! conj msg))
+  (let [{:keys [record! await!]}
+        (notification-capture 3)
 
         config+
-        (assoc *CONFIG-BIN* :fn-notification fn-notification)
+        (assoc *CONFIG-BIN* :fn-notification record!)
 
         counter!
         (atom 0)
@@ -1058,11 +1066,12 @@ from
         (pg/notify conn1 channel "2")
         (pg/notify conn1 channel "3")
 
-        (while (-> counter! deref (< 3))
-          (let [amount (pg/poll-notifications conn2)]
-            (swap! counter! + amount)))))
-
-    (Thread/sleep 100) ;; let executor finish
+        (let [start (System/nanoTime)]
+          (while (and (< @counter! 3) (< (elapsed-ms start) 5000))
+            (let [amount (pg/poll-notifications conn2)]
+              (swap! counter! + amount)
+              (when (zero? amount)
+                (Thread/sleep 1)))))))
 
     (is (= #{{:channel channel
               :msg :NotificationResponse
@@ -1076,17 +1085,12 @@ from
               :msg :NotificationResponse
               :self? false
               :message "3"}}
-           (->> capture!
-                deref
+           (->> (await!)
                 (map (fn [fields]
                        (dissoc fields :pid)))
                 (set))))
 
     (is (= 3 @counter!))))
-
-
-(defn- elapsed-ms [t0]
-  (quot (- (System/nanoTime) t0) 1000000))
 
 
 (deftest test-client-await-notifications-timeout
@@ -1148,8 +1152,8 @@ from
 (deftest test-client-await-notifications-handler
 
   (let [channel (str (gensym "channel"))
-        capture! (atom [])
-        config (assoc *CONFIG-TXT* :fn-notification #(swap! capture! conj %))]
+        {:keys [record! await!]} (notification-capture 1)
+        config (assoc *CONFIG-TXT* :fn-notification record!)]
     (pg/with-connection [conn1 config]
       (pg/with-connection [conn2 config]
         (pg/listen conn2 channel)
@@ -1157,22 +1161,21 @@ from
           (Thread/sleep 200)
           (pg/notify conn1 channel "via handler"))
         (is (= 1 (pg/await-notifications conn2 10000)))
-        (Thread/sleep 100) ;; let executor finish
-        (is (= ["via handler"] (mapv :message @capture!)))))))
+        (is (= ["via handler"] (mapv :message (await!))))))))
 
 
 (deftest test-client-listen-notify-exception
 
-  (let [capture!
-        (atom [])
+  (let [{:keys [record! await!]}
+        (notification-capture 1)
 
         fn-notification
         (fn [msg]
           (try
             (/ 0 0)
-            (swap! capture! conj msg)
+            (record! msg)
             (catch Throwable e
-              (swap! capture! conj e))))
+              (record! e))))
 
         config+
         (assoc *CONFIG-TXT* :fn-notification fn-notification)]
@@ -1201,7 +1204,7 @@ from
             (pg/notify conn channel "more")
 
             e
-            (-> capture! deref first)]
+            (first (await!))]
 
         (is (nil? res1))
         (is (nil? res2))
@@ -1214,15 +1217,11 @@ from
 
 (deftest test-client-listen-notify-different-conns
 
-  (let [capture!
-        (atom [])
-
-        fn-notification
-        (fn [msg]
-          (swap! capture! conj msg))
+  (let [{:keys [record! await!]}
+        (notification-capture 2)
 
         config+
-        (assoc *CONFIG-TXT* :fn-notification fn-notification)]
+        (assoc *CONFIG-TXT* :fn-notification record!)]
 
     (pg/with-connection [conn1 *CONFIG-TXT*]
       (pg/with-connection [conn2 config+]
@@ -1248,7 +1247,7 @@ from
                         :channel "foo"
                         :message "message2"}])
 
-                 (set @capture!))))))))
+                 (set (await!)))))))))
 
 
 (deftest test-client-broken-query
