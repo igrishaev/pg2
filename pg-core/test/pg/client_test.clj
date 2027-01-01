@@ -41,6 +41,7 @@
                            *CONFIG-BIN*
                            *PORT*
                            version
+                           with-delayed-callbacks
                            fix-multi-port]]
    [pg.jdbc :as jdbc]
    [pg.json :as json]
@@ -1456,7 +1457,7 @@ from
           (is (= [] res6)))))))
 
 
-(deftest test-client-wrong-minor-protocol
+(defn- check-wrong-minor-protocol []
 
   (let [capture!
         (promise)
@@ -1479,6 +1480,9 @@ from
             :version (if (>= (version) 18) 196610 196608)}
            (deref capture! 5000 ::timeout)))))
 
+
+(deftest test-client-wrong-minor-protocol
+  (check-wrong-minor-protocol))
 
 (deftest test-client-wrong-major-protocol
   (let [config
@@ -1536,7 +1540,7 @@ from
              res)))))
 
 
-(deftest test-client-notice-custom-function
+(defn- check-notice-custom-function []
   (let [capture!
         (promise)
 
@@ -1558,6 +1562,16 @@ from
            (-> capture!
                (deref 5000 nil)
                (dissoc :line :file))))))
+
+
+(deftest test-client-notice-custom-function
+  (check-notice-custom-function))
+
+(deftest test-client-delayed-notice-delivery
+  (with-delayed-callbacks
+    (fn []
+      (check-notice-custom-function)
+      (check-wrong-minor-protocol))))
 
 
 (deftest test-client-insert-result-no-returning
