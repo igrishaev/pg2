@@ -488,7 +488,7 @@
     (let [res (pg/query pool "select 1 as one")]
       (is (= [{:one 1}] res)))))
 
-(deftest test-pool-server-disconnected-health-check-default-timeout
+(defn- check-pool-disconnect []
   (pg/with-pool [pool (assoc *CONFIG* :pool-max-size 2)]
 
     (let [hs (new java.util.HashSet)]
@@ -539,6 +539,12 @@
 
             (let [res (pg/execute conn2 "select 1 as one")]
               (is (= [{:one 1}] res)))))))))
+
+
+(deftest test-pool-server-disconnected-health-check-default-timeout
+  (dotimes [i 3]
+    (testing (str "Disconnect attempt " (inc i))
+      (check-pool-disconnect))))
 
 (deftest test-pool-server-disconnected-health-check-custom-timeout
   (pg/with-pool [pool (assoc *CONFIG*
