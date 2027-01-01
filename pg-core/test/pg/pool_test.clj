@@ -2,6 +2,7 @@
   (:import
    (java.util HashSet)
    (org.pg.error PGError
+                 PGErrorIO
                  PGErrorResponse))
   (:require
    [clojure.string :as str]
@@ -520,7 +521,11 @@
               (pg/execute conn1 "select 1 as one")
               (is false)
               (catch PGError e
-                (is (str/includes? (ex-message e) "has closed the connection")))))))
+                ;; The terminated backend can surface on either write or read.
+                (is (pg/closed? conn1))
+                (is (or (str/includes? (ex-message e) "has closed the connection")
+                        (and (instance? PGErrorIO e)
+                             (instance? java.io.IOException (ex-cause e))))))))))
 
       (testing "conn1 gets recreated"
         (pg/with-conn [conn2 pool]
