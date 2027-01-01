@@ -16,7 +16,8 @@
               Date
               HashMap)
    (java.util.concurrent Executors
-                         ExecutionException)
+                         ExecutionException
+                         TimeUnit)
    (org.pg.clojure RowMap)
    (java.net ServerSocket
              Socket
@@ -931,25 +932,23 @@ from
 
 (deftest test-client-notify-with-executor
   (let [channel "hello_test"
-        capture (atom [])]
-    (with-open [executor (Executors/newFixedThreadPool 1)]
+        capture (atom [])
+        executor (Executors/newFixedThreadPool 1)]
+    (try
       (pg/with-connection [conn (assoc *CONFIG-TXT*
                                        :fn-notification
                                        (fn [msg]
                                          (swap! capture conj msg))
                                        :executor executor)]
         (pg/listen conn channel)
-
         (pg/notify conn channel "hello")
         (pg/notify conn channel "world")
+        (is (not (pg/has-notifications? conn))))
+      (finally
+        (.shutdown executor)
+        (is (.awaitTermination executor 5 TimeUnit/SECONDS))))
+    (is (= ["hello" "world"] (mapv :message @capture)))))
 
-        (Thread/sleep 100)
-
-        (is (not (pg/has-notifications? conn)))
-
-        (is (= ["hello"
-                "world"]
-               (mapv :message @capture)))))))
 
 (deftest test-client-listen-notify-desync
   (let [notifications!
