@@ -619,7 +619,16 @@ public final class Connection implements AutoCloseable {
 
         bbHeader.rewind();
         final char tag = (char) bbHeader.get();
-        final int bodySize = bbHeader.getInt() - 4;
+        final int length = bbHeader.getInt();
+        if (length != 4) {
+            switch (tag) {
+                case '1', '2', '3', 'c', 'I', 'n', 's' -> {
+                    closeIO();
+                    throw new PGError("Invalid length %d for message %c", length, tag);
+                }
+            }
+        }
+        final int bodySize = length - 4;
 
         // skipMode means there has been an exception before. There is no need
         // to parse data-heavy messages as we're going to throw an exception
