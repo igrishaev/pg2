@@ -531,11 +531,11 @@ public final class Connection implements AutoCloseable {
     }
 
     private String generateStatement () {
-        return String.format("s%d", System.nanoTime());
+        return "s" + System.nanoTime();
     }
 
     private String generatePortal () {
-        return String.format("p%d", System.nanoTime());
+        return "p" + System.nanoTime();
     }
 
     @SuppressWarnings("unused") // clojure
