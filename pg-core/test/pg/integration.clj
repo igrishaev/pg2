@@ -1,4 +1,5 @@
 (ns pg.integration
+  (:import (java.util.concurrent Executor Executors TimeUnit))
   (:require
    [clojure.test :refer [testing]]))
 
@@ -103,3 +104,16 @@
   "Major Postgres version of the server under *PORT*."
   []
   (get {P12 12 P13 13 P14 14 P15 15 P16 16 P17 17 P18 18 P19 19} *PORT*))
+
+
+(defn with-delayed-callbacks [f]
+  (let [pool (Executors/newSingleThreadScheduledExecutor)
+        executor (reify Executor
+                   (execute [_ task]
+                     (.schedule pool ^Runnable task 150 TimeUnit/MILLISECONDS)))]
+    (try
+      (binding [*CONFIG-TXT* (assoc *CONFIG-TXT* :executor executor)
+                *CONFIG-BIN* (assoc *CONFIG-BIN* :executor executor)]
+        (f))
+      (finally
+        (.shutdownNow pool)))))

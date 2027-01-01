@@ -41,6 +41,7 @@
                            *CONFIG-BIN*
                            *PORT*
                            version
+                           with-delayed-callbacks
                            fix-multi-port]]
    [pg.jdbc :as jdbc]
    [pg.json :as json]
@@ -1456,17 +1457,17 @@ from
           (is (= [] res6)))))))
 
 
-(deftest test-client-wrong-minor-protocol
+(defn- check-wrong-minor-protocol []
 
   (let [capture!
-        (atom [])
+        (promise)
 
         config
         (assoc *CONFIG-TXT*
                :protocol-version 196639 ;; 3.31, unsupported by any server
                :fn-protocol-version
                (fn [msg]
-                 (swap! capture! conj msg)))]
+                 (deliver capture! msg)))]
 
     (pg/with-connection [conn config]
       (is (= [{:foo 1}]
@@ -1477,8 +1478,11 @@ from
             :param-count 0
             ;; PG 18 added protocol 3.2
             :version (if (>= (version) 18) 196610 196608)}
-           (-> capture! deref first)))))
+           (deref capture! 5000 ::timeout)))))
 
+
+(deftest test-client-wrong-minor-protocol
+  (check-wrong-minor-protocol))
 
 (deftest test-client-wrong-major-protocol
   (let [config
@@ -1536,20 +1540,18 @@ from
              res)))))
 
 
-(deftest test-client-notice-custom-function
+(defn- check-notice-custom-function []
   (let [capture!
-        (atom nil)
+        (promise)
 
         config
         (assoc *CONFIG-TXT* :fn-notice
                (fn [message]
-                 (reset! capture! message)))]
+                 (deliver capture! message)))]
 
     (pg/with-connection [conn config]
       (let [res (pg/execute conn "ROLLBACK")]
         (is (= {:command "ROLLBACK"} res))))
-
-    (Thread/sleep 100)
 
     (is (= {:msg :NoticeResponse
             :verbosity "WARNING",
@@ -1558,8 +1560,18 @@ from
             :code "25P01",
             :message "there is no transaction in progress"}
            (-> capture!
-               (deref)
+               (deref 5000 nil)
                (dissoc :line :file))))))
+
+
+(deftest test-client-notice-custom-function
+  (check-notice-custom-function))
+
+(deftest test-client-delayed-notice-delivery
+  (with-delayed-callbacks
+    (fn []
+      (check-notice-custom-function)
+      (check-wrong-minor-protocol))))
 
 
 (deftest test-client-insert-result-no-returning
