@@ -2,6 +2,7 @@
   (:import
    (java.util HashSet)
    (org.pg.error PGError
+                 PGErrorIO
                  PGErrorResponse))
   (:require
    [clojure.string :as str]
@@ -487,7 +488,7 @@
     (let [res (pg/query pool "select 1 as one")]
       (is (= [{:one 1}] res)))))
 
-(deftest test-pool-server-disconnected-health-check-default-timeout
+(defn- check-pool-disconnect []
   (pg/with-pool [pool (assoc *CONFIG* :pool-max-size 2)]
 
     (let [hs (new java.util.HashSet)]
@@ -520,7 +521,11 @@
               (pg/execute conn1 "select 1 as one")
               (is false)
               (catch PGError e
-                (is (str/includes? (ex-message e) "has closed the connection")))))))
+                ;; The terminated backend can surface on either write or read.
+                (is (pg/closed? conn1))
+                (is (or (str/includes? (ex-message e) "has closed the connection")
+                        (and (instance? PGErrorIO e)
+                             (instance? java.io.IOException (ex-cause e))))))))))
 
       (testing "conn1 gets recreated"
         (pg/with-conn [conn2 pool]
@@ -534,6 +539,12 @@
 
             (let [res (pg/execute conn2 "select 1 as one")]
               (is (= [{:one 1}] res)))))))))
+
+
+(deftest test-pool-server-disconnected-health-check-default-timeout
+  (dotimes [i 3]
+    (testing (str "Disconnect attempt " (inc i))
+      (check-pool-disconnect))))
 
 (deftest test-pool-server-disconnected-health-check-custom-timeout
   (pg/with-pool [pool (assoc *CONFIG*
