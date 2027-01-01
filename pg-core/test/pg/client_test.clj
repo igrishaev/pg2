@@ -41,6 +41,7 @@
                            *CONFIG-BIN*
                            *PORT*
                            version
+                           with-delayed-callbacks
                            fix-multi-port]]
    [pg.jdbc :as jdbc]
    [pg.json :as json]
@@ -820,7 +821,7 @@ from
                @messages)}))
 
 
-(deftest test-client-listen-notify
+(defn- check-listen-notify []
 
   (let [{:keys [record! await!]}
         (notification-capture 1)
@@ -868,6 +869,9 @@ from
                 :message message}
                (first invocations)))))))
 
+
+(deftest test-client-listen-notify
+  (check-listen-notify))
 
 (deftest test-client-notification-store
   (let [channel "hello_test"]
@@ -959,7 +963,7 @@ from
                 "world"]
                (mapv :message @capture)))))))
 
-(deftest test-client-listen-notify-desync
+(defn- check-listen-notify-desync []
   (let [{:keys [record! await!]}
         (notification-capture 100)
 
@@ -1005,6 +1009,9 @@ from
     (is (= 100 (count (await!))))))
 
 
+(deftest test-client-listen-notify-desync
+  (check-listen-notify-desync))
+
 (deftest test-client-notice-store
 
   (pg/with-connection [conn *CONFIG-TXT*]
@@ -1041,7 +1048,7 @@ from
   (quot (- (System/nanoTime) t0) 1000000))
 
 
-(deftest test-client-test-poll-updates
+(defn- check-poll-updates []
 
   (let [{:keys [record! await!]}
         (notification-capture 3)
@@ -1092,6 +1099,9 @@ from
 
     (is (= 3 @counter!))))
 
+
+(deftest test-client-test-poll-updates
+  (check-poll-updates))
 
 (deftest test-client-await-notifications-timeout
 
@@ -1149,7 +1159,7 @@ from
           (is (= [{:one 1}] (pg/query conn2 "select 1 as one"))))))))
 
 
-(deftest test-client-await-notifications-handler
+(defn- check-await-notifications-handler []
 
   (let [channel (str (gensym "channel"))
         {:keys [record! await!]} (notification-capture 1)
@@ -1164,7 +1174,10 @@ from
         (is (= ["via handler"] (mapv :message (await!))))))))
 
 
-(deftest test-client-listen-notify-exception
+(deftest test-client-await-notifications-handler
+  (check-await-notifications-handler))
+
+(defn- check-listen-notify-exception []
 
   (let [{:keys [record! await!]}
         (notification-capture 1)
@@ -1215,7 +1228,10 @@ from
         (is (= "Divide by zero" (ex-message e)))))))
 
 
-(deftest test-client-listen-notify-different-conns
+(deftest test-client-listen-notify-exception
+  (check-listen-notify-exception))
+
+(defn- check-listen-notify-different-conns []
 
   (let [{:keys [record! await!]}
         (notification-capture 2)
@@ -1248,6 +1264,20 @@ from
                         :message "message2"}])
 
                  (set (await!)))))))))
+
+
+(deftest test-client-listen-notify-different-conns
+  (check-listen-notify-different-conns))
+
+(deftest test-client-delayed-notification-delivery
+  (with-delayed-callbacks
+    (fn []
+      (check-listen-notify-exception)
+      (check-listen-notify-different-conns)
+      (check-listen-notify)
+      (check-listen-notify-desync)
+      (check-poll-updates)
+      (check-await-notifications-handler))))
 
 
 (deftest test-client-broken-query
