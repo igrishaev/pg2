@@ -774,6 +774,32 @@ public final class Connection implements AutoCloseable {
         return new PreparedStatement(parse, parameterDescription, rowDescription);
     }
 
+    private byte[] bindScratch;
+
+    private void writeParameter(ByteBuffer value) throws IOException {
+        if (value.hasArray()) {
+            outStream.write(value.array(), value.arrayOffset() + value.position(), value.remaining());
+        } else {
+            if (bindScratch == null) bindScratch = new byte[8192];
+            final ByteBuffer src = value.duplicate();
+            while (src.hasRemaining()) {
+                final int n = Math.min(src.remaining(), bindScratch.length);
+                src.get(bindScratch, 0, n);
+                outStream.write(bindScratch, 0, n);
+            }
+        }
+    }
+
+    private ByteBuffer encodeParameter(final int oid, final Object value) {
+        final ByteBuffer encoded = codecParams.getProcessor(oid).encodeBin(value, codecParams);
+        // PG2 encoders return whole arrays, often with position at end.
+        // A caller-supplied buffer already describes the readable range.
+        if (encoded == value) {
+            return encoded;
+        }
+        return encoded.clear();
+    }
+
     private void sendBind (final String portal,
                            final PreparedStatement stmt,
                            final ExecuteParams executeParams
@@ -790,45 +816,33 @@ public final class Connection implements AutoCloseable {
         }
 
         final Format paramsFormat = (executeParams.binaryEncode() || config.binaryEncode()) ? Format.BIN : Format.TXT;
-        final Format columnFormat = (executeParams.binaryDecode() || config.binaryDecode()) ? Format.BIN : Format.TXT;
-
-        final byte[][] bytes = new byte[size][];
-        String statement = stmt.parse().statement();
-
-        IProcessor typeProcessor;
-
-        int i = -1;
-        for (final Object param: params) {
+        final Format columnFormat = (executeParams.binaryDecode() || config.binaryDecode())
+                ? Format.BIN : Format.TXT;
+        final ByteBuffer[] values = new ByteBuffer[size];
+        int payload = Math.multiplyExact(size, 4);
+        int i = 0;
+        for (Object param : params) {
+            if (param != null) {
+                final int oid = OIDs[i];
+                values[i] = paramsFormat == Format.BIN
+                        ? encodeParameter(oid, param)
+                        : BBTool.ofString(codecParams.getProcessor(oid).encodeTxt(param, codecParams),
+                                          codecParams.clientCharset());
+                payload = Math.addExact(payload, values[i].remaining());
+            }
             i++;
-            if (param == null) {
-                bytes[i] = null;
-                continue;
-            }
-            int oid = OIDs[i];
-            typeProcessor = codecParams.getProcessor(oid);
-
-            switch (paramsFormat) {
-                case BIN -> {
-                    ByteBuffer buf = typeProcessor.encodeBin(param, codecParams);
-                    bytes[i] = buf.array();
-                }
-                case TXT -> {
-                    String value = typeProcessor.encodeTxt(param, codecParams);
-                    bytes[i] = value.getBytes(codecParams.clientCharset());
-                }
-                default ->
-                    throw new PGError("unknown format: %s", paramsFormat);
-            }
         }
-        final Bind msg = new Bind(
-                portal,
-                statement,
-                bytes,
-                paramsFormat,
-                columnFormat
-        );
-        for (byte[] buf: msg.toByteArrays()) {
-            sendBytes(buf, "BIND");
+        final ByteBuffer header = Bind.header(portal, stmt.parse().statement(), paramsFormat, size, payload);
+        final ByteBuffer word = ByteBuffer.allocate(4);
+        try {
+            writeParameter(header);
+            for (ByteBuffer value : values) {
+                outStream.write(word.putInt(0, value == null ? -1 : value.remaining()).array());
+                if (value != null) writeParameter(value);
+            }
+            outStream.write(word.putShort(0, (short)1).putShort(2, columnFormat.toCode()).array());
+        } catch (IOException e) {
+            onIOException(e, "BIND");
         }
         flushSocket();
     }
