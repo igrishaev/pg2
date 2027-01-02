@@ -91,7 +91,7 @@ Another way is to use HoneySQL parameters conception:
                 {:honey {:params {:data {:some [:json {:map [1 2 3]}]}}}})
 ~~~
 
-For details, see the [HoneySQL Integration](docs/honeysql.md) section.
+For details, see the [HoneySQL Integration](honeysql.md) section.
 
 PG2 supports only Clojure maps when encoding values into JSON. Vectors and other
 sequential values are treated as arrays. For details, see the [Arrays
